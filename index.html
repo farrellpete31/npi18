@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจอง iPhone ออนไลน์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- เพิ่ม SheetJS สำหรับ Export Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #fdf2f2;
+        }
+        .sheet-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .sheet-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(120, 6, 6, 0.1);
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .q-badge {
+            background: linear-gradient(135deg, #780606 0%, #a50a0a 100%);
+            box-shadow: 0 4px 6px -1px rgba(120, 6, 6, 0.2);
+        }
+
+        .modal-enter {
+            animation: modalFadeIn 0.3s ease-out forwards;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Navigation -->
+    <nav class="bg-[#780606] text-white shadow-xl sticky top-0 z-50 no-print">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex flex-col md:flex-row items-center h-auto md:h-14 py-4 md:py-0 gap-4">
+                <div class="flex items-center space-x-3 shrink-0">
+                    <div class="bg-white p-1.5 rounded-lg shadow-inner">
+                        <img src="https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png?202106030101" alt="Apple Logo" class="h-8 w-8 object-contain">
+                    </div>
+                    <span class="font-bold text-xl tracking-tight whitespace-nowrap text-white">NPI iPhone18</span>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="relative w-full max-w-xl md:mx-8">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-red-200">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </span>
+                    <input type="text" id="search-input" oninput="handleSearch()" 
+                           placeholder="ค้นหาชื่อลูกค้า, รุ่นมือถือ หรือพนักงาน..." 
+                           class="w-full pl-11 pr-4 py-2.5 bg-white/10 border border-white/20 rounded-xl focus:bg-white focus:text-gray-900 focus:ring-2 focus:ring-red-400 outline-none transition text-sm text-white placeholder-red-200">
+                </div>
+
+                <div class="flex items-center space-x-2 ml-auto">
+                    <!-- เพิ่มปุ่ม Export Excel -->
+                    <button onclick="exportToExcel()" class="px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 rounded-xl transition flex items-center gap-2 border border-white/20">
+                        <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        <span class="hidden lg:inline">ส่งออก Excel</span>
+                    </button>
+                    
+                    <button onclick="handleLogin()" class="px-4 py-2.5 text-sm font-medium text-white hover:text-red-200 transition flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" /></svg>
+                        <span class="hidden lg:inline">เข้าสู่ระบบ</span>
+                    </button>
+                    <button onclick="toggleAddForm()" class="bg-white text-[#780606] px-5 py-2.5 rounded-xl text-sm font-bold transition shadow-lg hover:bg-red-50 active:scale-95 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        เพิ่มการจอง
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- Alert Component -->
+        <div id="custom-alert" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-[200] max-w-sm w-full px-4 no-print">
+            <div id="alert-bg" class="bg-red-600 text-white p-4 rounded-2xl shadow-2xl flex items-center gap-3 modal-enter border border-red-400">
+                <svg id="alert-icon" class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <p id="alert-message" class="text-sm font-bold"></p>
+            </div>
+        </div>
+
+        <!-- Success Modal After Save -->
+        <div id="success-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center px-4 no-print">
+            <div class="fixed inset-0 bg-red-950/40 backdrop-blur-sm"></div>
+            <div class="relative bg-white w-full max-w-md rounded-3xl shadow-2xl p-8 modal-enter text-center">
+                <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <h3 id="success-title" class="text-xl font-bold text-gray-900 mb-2">บันทึกการจองสำเร็จ!</h3>
+                <p class="text-gray-500 mb-8 text-sm">คุณต้องการส่งรายละเอียดการจองให้ลูกค้าทางช่องทางใด?</p>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <button id="btn-send-sms" class="flex flex-col items-center justify-center gap-2 p-4 bg-blue-50 rounded-2xl hover:bg-blue-100 transition border border-blue-100">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                        <span class="text-xs font-bold text-blue-700">ส่ง SMS</span>
+                    </button>
+                    <button id="btn-send-line" class="flex flex-col items-center justify-center gap-2 p-4 bg-green-50 rounded-2xl hover:bg-green-100 transition border border-green-100">
+                        <svg class="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 24 24"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738s-12 4.369-12 9.738c0 4.814 4.269 8.846 10.036 9.608.391.084.922.258 1.057.592.121.303.079.778.039 1.085l-.171 1.047c-.052.312-.252 1.226 1.085.669 1.336-.556 7.203-4.243 9.831-7.262 1.83-2.037 2.123-3.834 2.123-5.739z"/></svg>
+                        <span class="text-xs font-bold text-green-700">ส่ง LINE</span>
+                    </button>
+                </div>
+                
+                <button onclick="closeSuccessModal()" class="mt-8 w-full py-3 text-gray-400 font-bold hover:text-gray-600">ปิดหน้าต่าง</button>
+            </div>
+        </div>
+
+        <!-- Stats Panel -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-10 no-print">
+            <div onclick="handleStatusFilter('all')" id="stat-card-all" class="bg-white p-6 rounded-2xl shadow-sm border border-red-50 flex items-center justify-between cursor-pointer transition-all hover:border-blue-200">
+                <div>
+                    <p class="text-[10px] font-black text-blue-400 uppercase tracking-[0.2em] mb-1">รายการทั้งหมด</p>
+                    <h2 id="stat-all" class="text-3xl font-bold text-blue-600">0</h2>
+                </div>
+                <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                </div>
+            </div>
+
+            <div onclick="handleStatusFilter('pending')" id="stat-card-pending" class="bg-white p-6 rounded-2xl shadow-sm border border-red-50 flex items-center justify-between cursor-pointer transition-all hover:border-red-200">
+                <div>
+                    <p class="text-[10px] font-black text-red-400 uppercase tracking-[0.2em] mb-1">รอรับเครื่อง</p>
+                    <h2 id="stat-pending" class="text-3xl font-bold text-[#780606]">0</h2>
+                </div>
+                <div class="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center text-[#780606]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+            </div>
+
+            <div onclick="handleStatusFilter('received')" id="stat-card-received" class="bg-white p-6 rounded-2xl shadow-sm border border-red-50 flex items-center justify-between cursor-pointer transition-all hover:border-green-200">
+                <div>
+                    <p class="text-[10px] font-black text-green-500 uppercase tracking-[0.2em] mb-1">รับแล้ว</p>
+                    <h2 id="stat-received" class="text-3xl font-bold text-green-600">0</h2>
+                </div>
+                <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center text-green-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+            </div>
+
+            <div onclick="handleStatusFilter('cancelled')" id="stat-card-cancelled" class="bg-white p-6 rounded-2xl shadow-sm border border-red-50 flex items-center justify-between cursor-pointer transition-all hover:border-gray-200">
+                <div>
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">ยกเลิก</p>
+                    <h2 id="stat-cancelled" class="text-3xl font-bold text-gray-500">0</h2>
+                </div>
+                <div class="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Booking Form -->
+        <section id="add-form-container" class="hidden mb-12 bg-white p-8 rounded-3xl shadow-2xl border border-red-100 no-print transition-all duration-300">
+            <div class="flex justify-between items-center mb-8">
+                <h2 id="form-title" class="text-2xl font-bold text-[#780606]">บันทึกการจองใหม่</h2>
+                <button onclick="toggleAddForm()" class="text-gray-400 hover:text-red-500 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <!-- Product Details -->
+                <div class="space-y-6">
+                    <h3 class="text-xs font-black text-red-400 uppercase tracking-widest border-l-4 border-red-600 pl-3">รายละเอียดตัวเครื่อง</h3>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">รุ่น (Model)</label>
+                        <select id="iphone-model" class="w-full px-4 py-3 bg-red-50/30 border border-red-100 rounded-xl focus:ring-2 focus:ring-red-600 outline-none">
+                            <option value="iPhone 18 Pro Max">iPhone 18 Pro Max</option>
+                            <option value="iPhone 18 Pro">iPhone 18 Pro</option>
+                            <option value="iPhone 18">iPhone 18</option>
+                            <option value="iPhone 18 Plus">iPhone 18 Plus</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">ความจุ (Storage)</label>
+                            <select id="iphone-storage" class="w-full px-4 py-3 bg-red-50/30 border border-red-100 rounded-xl focus:ring-2 focus:ring-red-600">
+                                <option value="256GB">256GB</option>
+                                <option value="512GB">512GB</option>
+                                <option value="1TB">1TB</option>
+				<option value="2TB">2TB</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">สี (Color)</label>
+                            <select id="iphone-color" class="w-full px-4 py-3 bg-red-50/30 border border-red-100 rounded-xl focus:ring-2 focus:ring-red-600">
+                                <option value="Desert Titanium">Desert Titanium</option>
+                                <option value="Black Titanium">Black Titanium</option>
+                                <option value="White Titanium">White Titanium</option>
+                                <option value="Natural Titanium">Natural Titanium</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">ราคาเครื่อง (บาท)</label>
+                        <input type="number" id="iphone-price" placeholder="ระบุราคา เช่น 48,900" class="w-full px-4 py-3 bg-red-50/30 border border-red-100 rounded-xl focus:ring-2 focus:ring-red-600 outline-none">
+                    </div>
+                    <!-- Staff System -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">พนักงานผู้รับจอง (Optional)</label>
+                        <select id="staff-name" class="w-full px-4 py-3 bg-blue-50/30 border border-blue-100 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none">
+                            <option value="">ไม่ระบุ</option>
+                            <option value="Kantapon">Kantapon</option>
+                            <option value="Pemika">Pemika</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Customer Details -->
+                <div class="space-y-6">
+                    <h3 class="text-xs font-black text-red-400 uppercase tracking-widest border-l-4 border-red-600 pl-3">ข้อมูลลูกค้า</h3>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">ชื่อลูกค้า <span class="text-red-500">*</span></label>
+                        <input type="text" id="cust-name" placeholder="ระบุชื่อ-นามสกุล" class="w-full px-4 py-3 bg-red-50/30 border border-red-100 rounded-xl focus:ring-2 focus:ring-red-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">เบอร์โทรศัพท์ <span class="text-red-500">*</span></label>
+                        <input type="tel" id="cust-tel" placeholder="08x-xxx-xxxx" class="w-full px-4 py-3 bg-red-50/30 border border-red-100 rounded-xl focus:ring-2 focus:ring-red-600 outline-none">
+                    </div>
+                    <div id="notif-container" class="pt-4 border-t border-gray-100">
+                        <label class="flex items-center gap-3 cursor-pointer group">
+                            <div class="relative">
+                                <input type="checkbox" id="send-notif" class="sr-only peer">
+                                <div class="w-10 h-5 bg-gray-200 rounded-full peer peer-checked:bg-green-500 transition-colors after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-transform peer-checked:after:translate-x-5"></div>
+                            </div>
+                            <span class="text-sm font-bold text-gray-600 group-hover:text-gray-900">แจ้งเตือนรายละเอียดการจองให้ลูกค้า</span>
+                        </label>
+                        <p class="text-[10px] text-gray-400 mt-2">เปิดเพื่อส่งรายละเอียดรุ่นและเลขอ้างอิงคิวจองให้ลูกค้าทันที</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 flex justify-end gap-3">
+                <button onclick="toggleAddForm()" class="px-6 py-3 text-gray-400 hover:text-red-500 font-bold">ยกเลิก</button>
+                <button id="save-btn" onclick="saveBooking()" class="px-10 py-3 bg-[#780606] text-white rounded-2xl hover:bg-red-800 transition shadow-xl font-bold active:scale-95">บันทึกข้อมูล</button>
+            </div>
+        </section>
+
+        <!-- Filters Section -->
+        <div class="flex flex-col space-y-6 mb-8 no-print">
+            <div id="date-tabs-container" class="flex items-center space-x-3 overflow-x-auto no-scrollbar py-2 border-b border-red-100 pb-4"></div>
+            
+            <div class="flex flex-wrap items-center justify-between gap-6">
+                <div class="flex flex-wrap items-center gap-6">
+                    <!-- Status Filter -->
+                    <div class="flex items-center space-x-3">
+                        <span class="text-xs font-bold text-red-400 uppercase tracking-wider">สถานะ:</span>
+                        <div class="flex items-center bg-white rounded-xl shadow-sm border border-red-100 p-1">
+                            <button onclick="handleStatusFilter('all')" id="tab-all" class="status-tab px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all">ทั้งหมด</button>
+                            <button onclick="handleStatusFilter('pending')" id="tab-pending" class="status-tab px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all">รอรับเครื่อง</button>
+                            <button onclick="handleStatusFilter('received')" id="tab-received" class="status-tab px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all">รับแล้ว</button>
+                            <button onclick="handleStatusFilter('cancelled')" id="tab-cancelled" class="status-tab px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all">ยกเลิก</button>
+                        </div>
+                    </div>
+
+                    <!-- Model Filter -->
+                    <div class="flex items-center space-x-3">
+                        <span class="text-xs font-bold text-red-400 uppercase tracking-wider">รุ่นที่เลือก:</span>
+                        <div id="model-tabs-container" class="flex items-center space-x-2 overflow-x-auto no-scrollbar max-w-md lg:max-w-none"></div>
+                    </div>
+                </div>
+                
+                <!-- View Switcher -->
+                <div class="flex items-center bg-white border border-red-100 rounded-xl p-1 shadow-sm">
+                    <button onclick="switchView('grid')" id="view-grid-btn" class="p-2 rounded-lg transition">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                    </button>
+                    <button onclick="switchView('list')" id="view-list-btn" class="p-2 rounded-lg transition">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="topics-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+        <div id="empty-state" class="hidden text-center py-20 bg-white rounded-3xl border-2 border-dashed border-red-100 mt-6 no-print">
+            <div class="max-w-xs mx-auto text-red-300 font-bold">ไม่พบรายการที่ต้องการค้นหา</div>
+        </div>
+
+        <div id="pagination-container" class="mt-12 flex justify-center items-center gap-4 no-print"></div>
+    </main>
+
+    <!-- Cancellation Reason Modal -->
+    <div id="cancel-reason-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center px-4 no-print">
+        <div class="fixed inset-0 bg-red-950/40 backdrop-blur-sm"></div>
+        <div class="relative bg-white w-full max-w-md rounded-3xl shadow-2xl p-8 modal-enter">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold text-[#780606]">ระบุสาเหตุการยกเลิก</h3>
+                <button onclick="closeCancelModal()" class="text-gray-400 hover:text-red-500 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-black text-red-400 uppercase tracking-widest mb-3">กรุณาเลือกสาเหตุที่เหมาะสม</label>
+                    <div class="grid grid-cols-1 gap-2" id="reason-options">
+                        <button onclick="selectReason('สินค้าเป็นตำหนิ')" class="reason-btn w-full text-left px-4 py-3 border border-red-50 bg-red-50/30 rounded-xl text-sm font-medium hover:bg-red-100 transition active:scale-[0.98]">สินค้าเป็นตำหนิ</button>
+                        <button onclick="selectReason('เปลี่ยนใจ/ไม่ต้องการแล้ว')" class="reason-btn w-full text-left px-4 py-3 border border-red-50 bg-red-50/30 rounded-xl text-sm font-medium hover:bg-red-100 transition active:scale-[0.98]">เปลี่ยนใจ / ไม่ต้องการแล้ว</button>
+                        <button onclick="selectReason('ข้อมูลผิดพลาด/ลงจองซ้ำ')" class="reason-btn w-full text-left px-4 py-3 border border-red-50 bg-red-50/30 rounded-xl text-sm font-medium hover:bg-red-100 transition active:scale-[0.98]">ข้อมูลผิดพลาด / ลงจองซ้ำ</button>
+                        <button onclick="selectReason('ซื้อที่อื่นไปแล้ว')" class="reason-btn w-full text-left px-4 py-3 border border-red-50 bg-red-50/30 rounded-xl text-sm font-medium hover:bg-red-100 transition active:scale-[0.98]">ซื้อที่อื่นไปแล้ว</button>
+                        <button onclick="selectReason('สินค้ารอนานเกินไป')" class="reason-btn w-full text-left px-4 py-3 border border-red-50 bg-red-50/30 rounded-xl text-sm font-medium hover:bg-red-100 transition active:scale-[0.98]">สินค้ารอนานเกินไป</button>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">อื่นๆ (ระบุเพิ่มเติม)</label>
+                    <textarea id="other-reason" rows="3" placeholder="หากมีเหตุผลอื่น โปรดระบุ..." class="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-red-600 transition"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-8 flex gap-3">
+                <button onclick="closeCancelModal()" class="flex-1 py-3 text-gray-400 font-bold hover:text-gray-600">ย้อนกลับ</button>
+                <button onclick="confirmCancel()" class="flex-[2] py-3 bg-[#780606] text-white rounded-2xl font-bold hover:bg-red-800 shadow-lg active:scale-95 transition">ยืนยันการยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentView = 'grid';
+        let searchQuery = '';
+        let selectedDate = 'all';
+        let selectedModel = 'all'; 
+        let statusFilter = 'pending';
+        let pendingCancelId = null;
+        let editingId = null;
+        
+        let currentPage = 1;
+        const itemsPerPage = 20;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+        });
+
+        function showAlert(msg, type = 'error') {
+            const alertBox = document.getElementById('custom-alert');
+            const alertBg = document.getElementById('alert-bg');
+            const alertMsg = document.getElementById('alert-message');
+            const alertIcon = document.getElementById('alert-icon');
+            
+            alertMsg.innerText = msg;
+            
+            if (type === 'success') {
+                alertBg.className = "bg-green-600 text-white p-4 rounded-2xl shadow-2xl flex items-center gap-3 modal-enter border border-green-400";
+                alertIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>';
+            } else {
+                alertBg.className = "bg-red-600 text-white p-4 rounded-2xl shadow-2xl flex items-center gap-3 modal-enter border border-red-400";
+                alertIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>';
+            }
+
+            alertBox.classList.remove('hidden');
+            setTimeout(() => {
+                alertBox.classList.add('hidden');
+            }, 3000);
+        }
+
+        function handleLogin() {
+            showAlert('เข้าสู่ระบบสำหรับพนักงาน (Coming Soon)');
+        }
+
+        function toggleAddForm() {
+            const form = document.getElementById('add-form-container');
+            const isHidden = form.classList.contains('hidden');
+            
+            if (!isHidden && editingId !== null) {
+                resetForm();
+            }
+            
+            form.classList.toggle('hidden');
+            if (!form.classList.contains('hidden')) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function resetForm() {
+            editingId = null;
+            document.getElementById('form-title').innerText = 'บันทึกการจองใหม่';
+            document.getElementById('save-btn').innerText = 'บันทึกข้อมูล';
+            document.getElementById('save-btn').classList.remove('bg-blue-600');
+            document.getElementById('save-btn').classList.add('bg-[#780606]');
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-tel').value = '';
+            document.getElementById('iphone-price').value = '';
+            document.getElementById('staff-name').value = '';
+            document.getElementById('send-notif').checked = false;
+            document.getElementById('notif-container').classList.remove('hidden');
+        }
+
+        function switchView(view) {
+            currentView = view;
+            currentPage = 1; 
+            loadData();
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById('search-input').value.toLowerCase();
+            currentPage = 1; 
+            loadData();
+        }
+
+        function handleStatusFilter(val) {
+            statusFilter = val;
+            currentPage = 1; 
+            loadData();
+        }
+
+        function setDateFilter(date) {
+            selectedDate = date;
+            currentPage = 1; 
+            loadData();
+        }
+
+        function setModelFilter(model) {
+            selectedModel = model;
+            currentPage = 1;
+            loadData();
+        }
+
+        // ฟังก์ชันส่งออก Excel
+        function exportToExcel() {
+            const data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            if (data.length === 0) {
+                showAlert('ไม่มีข้อมูลสำหรับส่งออก');
+                return;
+            }
+
+            // จัดรูปแบบข้อมูลสำหรับ Excel
+            const excelData = data.map(item => ({
+                'คิวที่': item.queueNo,
+                'วันที่จอง': item.date,
+                'เวลา': item.time,
+                'รุ่น': item.model,
+                'ความจุ': item.storage,
+                'สี': item.color,
+                'ราคา (บาท)': Number(item.price),
+                'ชื่อลูกค้า': item.name,
+                'เบอร์โทรศัพท์': item.tel,
+                'พนักงานผู้รับจอง': item.staff || '-',
+                'สถานะ': item.status === 'pending' ? 'รอรับเครื่อง' : (item.status === 'received' ? 'รับเครื่องแล้ว' : 'ยกเลิก'),
+                'สาเหตุการยกเลิก': item.cancelReason || '-'
+            }));
+
+            // สร้าง Workbook
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "รายการจองทั้งหมด");
+
+            // ปรับความกว้างคอลัมน์อัตโนมัติ (โดยประมาณ)
+            const wscols = [
+                {wch: 8},  // คิวที่
+                {wch: 12}, // วันที่
+                {wch: 10}, // เวลา
+                {wch: 20}, // รุ่น
+                {wch: 10}, // ความจุ
+                {wch: 15}, // สี
+                {wch: 12}, // ราคา
+                {wch: 25}, // ชื่อลูกค้า
+                {wch: 15}, // เบอร์โทร
+                {wch: 15}, // พนักงาน
+                {wch: 15}, // สถานะ
+                {wch: 30}  // สาเหตุ
+            ];
+            worksheet['!cols'] = wscols;
+
+            // ดาวน์โหลดไฟล์
+            const fileName = `สรุปรายการจอง_iPhone_${new Date().toLocaleDateString('th-TH').replace(/\//g, '-')}.xlsx`;
+            XLSX.writeFile(workbook, fileName);
+            
+            showAlert('ส่งออกไฟล์ Excel สำเร็จ', 'success');
+        }
+
+        function saveBooking() {
+            const model = document.getElementById('iphone-model').value;
+            const storage = document.getElementById('iphone-storage').value;
+            const color = document.getElementById('iphone-color').value;
+            const price = document.getElementById('iphone-price').value || 0;
+            const staff = document.getElementById('staff-name').value;
+            const name = document.getElementById('cust-name').value.trim();
+            const tel = document.getElementById('cust-tel').value.trim();
+            const shouldNotify = document.getElementById('send-notif').checked;
+
+            if (!name) {
+                showAlert('กรุณากรอกชื่อลูกค้า');
+                document.getElementById('cust-name').focus();
+                return;
+            }
+            if (!tel) {
+                showAlert('กรุณากรอกเบอร์โทรศัพท์');
+                document.getElementById('cust-tel').focus();
+                return;
+            }
+
+            const data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            
+            if (editingId !== null) {
+                // Update existing
+                const idx = data.findIndex(i => i.id === editingId);
+                if (idx !== -1) {
+                    data[idx] = {
+                        ...data[idx],
+                        model, storage, color, price, staff, name, tel
+                    };
+                    localStorage.setItem('iphoneBookings', JSON.stringify(data));
+                    showAlert('อัปเดตข้อมูลสำเร็จ', 'success');
+                }
+            } else {
+                // Add new
+                const now = new Date();
+                const nextQueueNo = data.length > 0 ? Math.max(...data.map(i => i.queueNo)) + 1 : 1;
+
+                const newBooking = {
+                    id: now.getTime(),
+                    queueNo: nextQueueNo,
+                    model, storage, color, price, staff, name, tel,
+                    status: 'pending',
+                    date: now.toLocaleDateString('th-TH'),
+                    time: now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+                    cancelReason: null
+                };
+
+                data.push(newBooking);
+                localStorage.setItem('iphoneBookings', JSON.stringify(data));
+                
+                if (shouldNotify) {
+                    showNotificationOptions(newBooking);
+                } else {
+                    showAlert('บันทึกการจองใหม่เรียบร้อย', 'success');
+                }
+            }
+
+            resetForm();
+            document.getElementById('add-form-container').classList.add('hidden');
+            loadData();
+        }
+
+        function editBooking(id) {
+            const data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            const item = data.find(i => i.id === id);
+            if (!item) return;
+
+            editingId = id;
+            
+            // Show form
+            const form = document.getElementById('add-form-container');
+            form.classList.remove('hidden');
+            
+            // Fill form
+            document.getElementById('form-title').innerText = `แก้ไขข้อมูลการจอง (คิว #${item.queueNo})`;
+            document.getElementById('save-btn').innerText = 'ยืนยันการแก้ไข';
+            document.getElementById('save-btn').classList.remove('bg-[#780606]');
+            document.getElementById('save-btn').classList.add('bg-blue-600');
+            
+            document.getElementById('iphone-model').value = item.model;
+            document.getElementById('iphone-storage').value = item.storage;
+            document.getElementById('iphone-color').value = item.color;
+            document.getElementById('iphone-price').value = item.price;
+            document.getElementById('staff-name').value = item.staff || '';
+            document.getElementById('cust-name').value = item.name;
+            document.getElementById('cust-tel').value = item.tel;
+            
+            // Hide notification checkbox when editing
+            document.getElementById('notif-container').classList.add('hidden');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showNotificationOptions(booking) {
+            const modal = document.getElementById('success-modal');
+            const title = document.getElementById('success-title');
+            const smsBtn = document.getElementById('btn-send-sms');
+            const lineBtn = document.getElementById('btn-send-line');
+            
+            title.innerText = 'บันทึกการจองสำเร็จ!';
+            const message = `ขอบคุณที่จอง iPhone กับเรา!\nคุณ ${booking.name} ได้จอง ${booking.model} (${booking.storage}) สี ${booking.color}\nเลขอ้างอิงคิว: #${booking.queueNo}\n${booking.staff ? 'พนักงานดูแล: ' + booking.staff + '\n' : ''}วันที่: ${booking.date} เวลา ${booking.time}\nขอบคุณครับ`;
+            
+            smsBtn.onclick = () => {
+                const url = `sms:${booking.tel}?body=${encodeURIComponent(message)}`;
+                window.location.href = url;
+            };
+
+            lineBtn.onclick = () => {
+                const url = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+                window.open(url, '_blank');
+            };
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function printReceipt(id) {
+            const data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            const item = data.find(i => i.id === id);
+            if (!item) return;
+
+            const printWindow = window.open('', '_blank');
+            const html = `
+                <!DOCTYPE html>
+                <html lang="th">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>iPhone Booking - ${item.name}</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+                    <style>
+                        * { box-sizing: border-box; -webkit-print-color-adjust: exact; }
+                        body { 
+                            font-family: 'Kanit', sans-serif; 
+                            background: white; 
+                            color: #1a1a1a; 
+                            margin: 0; 
+                            padding: 1.5cm;
+                            font-size: 14px;
+                        }
+                        .receipt-wrapper {
+                            width: 100%;
+                            max-width: 18cm;
+                            margin: 0 auto;
+                            border: 1px solid #eee;
+                            padding: 2cm;
+                            position: relative;
+                        }
+                        .header { 
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: flex-start;
+                            border-bottom: 2px solid #333; 
+                            padding-bottom: 20px;
+                            margin-bottom: 40px; 
+                        }
+                        .brand-title { font-size: 24px; font-weight: 700; margin: 0; }
+                        .doc-label { font-size: 12px; color: #666; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+                        .meta-info { display: flex; justify-content: space-between; margin-bottom: 40px; background: #f9f9f9; padding: 15px; border-radius: 4px; }
+                        .meta-block h4 { font-size: 11px; color: #888; margin: 0 0 5px 0; text-transform: uppercase; }
+                        .meta-block p { font-size: 14px; font-weight: 600; margin: 0; }
+                        .section-header { font-size: 16px; font-weight: 700; border-left: 4px solid #333; padding-left: 10px; margin-bottom: 20px; background: #eee; padding-top: 5px; padding-bottom: 5px; }
+                        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 40px; }
+                        .detail-item { margin-bottom: 15px; }
+                        .detail-label { display: block; font-size: 12px; color: #777; margin-bottom: 2px; }
+                        .detail-value { font-size: 15px; font-weight: 500; }
+                        .product-table { width: 100%; border-collapse: collapse; margin-bottom: 40px; }
+                        .product-table th { text-align: left; background: #333; color: white; padding: 10px; font-weight: 500; }
+                        .product-table td { padding: 12px 10px; border-bottom: 1px solid #eee; }
+                        .total-section { text-align: right; padding: 20px; border: 2px solid #333; border-radius: 4px; margin-top: 20px; }
+                        .total-label { font-size: 14px; color: #666; }
+                        .total-price { font-size: 28px; font-weight: 700; margin-left: 15px; }
+                        .footer { margin-top: 80px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; }
+                        .signature-line { border-top: 1px solid #333; padding-top: 10px; text-align: center; }
+                        .sig-text { font-size: 12px; font-weight: 600; }
+                        @media print {
+                            body { padding: 0; }
+                            .receipt-wrapper { border: none; max-width: 100%; }
+                            .print-controls { display: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="receipt-wrapper">
+                        <div class="header">
+                            <div>
+                                <h1 class="brand-title">ใบจองสินค้า</h1>
+                                <div class="doc-label">Booking Confirmation Receipt</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="meta-block">
+                                    <h4>Booking ID</h4>
+                                    <p>#${item.queueNo}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="meta-info">
+                            <div class="meta-block"><h4>วันที่จอง (Date)</h4><p>${item.date}</p></div>
+                            <div class="meta-block" style="text-align: right"><h4>พนักงานรับเรื่อง</h4><p>${item.staff || '-'}</p></div>
+                        </div>
+                        <div class="section-header">ข้อมูลลูกค้า (Customer Details)</div>
+                        <div class="details-grid">
+                            <div class="detail-item"><span class="detail-label">ชื่อ-นามสกุล</span><span class="detail-value">${item.name}</span></div>
+                            <div class="detail-item"><span class="detail-label">เบอร์โทรศัพท์</span><span class="detail-value">${item.tel}</span></div>
+                        </div>
+                        <div class="section-header">รายการสินค้า (Product Details)</div>
+                        <table class="product-table">
+                            <thead><tr><th>รายการ (Description)</th><th>ความจุ</th><th>สี</th></tr></thead>
+                            <tbody><tr><td style="font-weight: 600;">${item.model}</td><td>${item.storage}</td><td>${item.color}</td></tr></tbody>
+                        </table>
+                        <div class="total-section"><span class="total-label">รวมราคาสินค้าทั้งสิ้น (Net Total):</span><span class="total-price">฿${Number(item.price).toLocaleString()}</span></div>
+                        <div class="footer">
+                            <div class="signature-box"><div style="height: 60px;"></div><div class="signature-line"><span class="sig-text">ลงชื่อลูกค้า</span></div></div>
+                            <div class="signature-box"><div style="height: 60px;"></div><div class="signature-line"><span class="sig-text">ลงชื่อพนักงานผู้รับจอง (${item.staff || 'พนักงาน'})</span></div></div>
+                        </div>
+                        <div style="margin-top: 60px; text-align: center; font-size: 11px; color: #999;">* โปรดเก็บใบจองนี้ไว้เป็นหลักฐานเพื่อใช้ในการรับสินค้าตามกำหนดการที่นัดหมาย *</div>
+                    </div>
+                    <div class="print-controls" style="position: fixed; bottom: 30px; left: 0; right: 0; text-align: center;">
+                        <button onclick="window.print()" style="background: #333; color: white; border: none; padding: 12px 40px; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 14px; font-family: 'Kanit', sans-serif; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">พิมพ์ใบจอง (Print)</button>
+                        <button onclick="window.close()" style="background: #f5f5f5; color: #666; border: 1px solid #ddd; padding: 12px 25px; border-radius: 4px; font-weight: 500; cursor: pointer; margin-left: 10px; font-size: 14px; font-family: 'Kanit', sans-serif;">ปิดหน้าต่าง</button>
+                    </div>
+                </body>
+                </html>
+            `;
+            printWindow.document.write(html);
+            printWindow.document.close();
+        }
+
+        function toggleStatus(id) {
+            const data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            const idx = data.findIndex(i => i.id === id);
+            if (idx !== -1) {
+                data[idx].status = data[idx].status === 'received' ? 'pending' : 'received';
+                if(data[idx].status === 'pending') data[idx].cancelReason = null;
+                localStorage.setItem('iphoneBookings', JSON.stringify(data));
+                loadData();
+                showAlert('ปรับปรุงสถานะเรียบร้อย', 'success');
+            }
+        }
+
+        function cancelBooking(id) {
+            pendingCancelId = id;
+            document.getElementById('cancel-reason-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            document.getElementById('other-reason').value = '';
+        }
+
+        function closeCancelModal() {
+            document.getElementById('cancel-reason-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+            pendingCancelId = null;
+        }
+
+        function selectReason(reason) {
+            document.getElementById('other-reason').value = reason;
+        }
+
+        function confirmCancel() {
+            const reason = document.getElementById('other-reason').value.trim();
+            if (!reason) {
+                showAlert('กรุณาระบุหรือเลือกสาเหตุการยกเลิก');
+                return;
+            }
+
+            const data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            const idx = data.findIndex(i => i.id === pendingCancelId);
+            if (idx !== -1) {
+                data[idx].status = 'cancelled';
+                data[idx].cancelReason = reason;
+                localStorage.setItem('iphoneBookings', JSON.stringify(data));
+                closeCancelModal();
+                loadData();
+                showAlert('ยกเลิกรายการจองสำเร็จ', 'success');
+            }
+        }
+
+        function deleteBooking(id) {
+            if (!confirm('ยืนยันการลบข้อมูลถาวร?')) return;
+            let data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            data = data.filter(i => i.id !== id);
+            localStorage.setItem('iphoneBookings', JSON.stringify(data));
+            loadData();
+            showAlert('ลบข้อมูลเรียบร้อย', 'success');
+        }
+
+        function updateStatusTabs() {
+            const tabs = ['all', 'pending', 'received', 'cancelled'];
+            tabs.forEach(tab => {
+                const el = document.getElementById('tab-' + tab);
+                if (statusFilter === tab) {
+                    el.classList.add('bg-[#780606]', 'text-white', 'shadow-md');
+                    el.classList.remove('text-red-300', 'hover:bg-red-50');
+                } else {
+                    el.classList.remove('bg-[#780606]', 'text-white', 'shadow-md');
+                    el.classList.add('text-red-300', 'hover:bg-red-50');
+                }
+            });
+        }
+
+        function renderPagination(totalItems) {
+            const paginationContainer = document.getElementById('pagination-container');
+            const totalPages = Math.ceil(totalItems / itemsPerPage);
+            
+            if (totalPages <= 1) {
+                paginationContainer.innerHTML = '';
+                return;
+            }
+
+            let html = `
+                <button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="w-10 h-10 flex items-center justify-center rounded-xl border border-red-100 bg-white text-red-800 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-red-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+            `;
+
+            for (let i = 1; i <= totalPages; i++) {
+                html += `
+                    <button onclick="changePage(${i})" class="w-10 h-10 rounded-xl font-bold transition ${currentPage === i ? 'bg-[#780606] text-white shadow-lg' : 'bg-white border border-red-50 text-red-300 hover:bg-red-50'}">
+                        ${i}
+                    </button>
+                `;
+            }
+
+            html += `
+                <button onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="w-10 h-10 flex items-center justify-center rounded-xl border border-red-100 bg-white text-red-800 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-red-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            `;
+
+            paginationContainer.innerHTML = html;
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            loadData();
+        }
+
+        function loadData() {
+            const grid = document.getElementById('topics-grid');
+            let data = JSON.parse(localStorage.getItem('iphoneBookings') || '[]');
+            
+            document.getElementById('stat-all').innerText = data.length;
+            document.getElementById('stat-pending').innerText = data.filter(i => i.status === 'pending').length;
+            document.getElementById('stat-received').innerText = data.filter(i => i.status === 'received').length;
+            document.getElementById('stat-cancelled').innerText = data.filter(i => i.status === 'cancelled').length;
+
+            updateStatusTabs();
+
+            const dateCounts = data.reduce((acc, curr) => {
+                acc[curr.date] = (acc[curr.date] || 0) + 1;
+                return acc;
+            }, {});
+            const dates = Object.keys(dateCounts).sort((a,b) => {
+                const [d1, m1, y1] = a.split('/');
+                const [d2, m2, y2] = b.split('/');
+                return new Date(y2, m2-1, d2) - new Date(y1, m1-1, d1);
+            });
+
+            const tabContainer = document.getElementById('date-tabs-container');
+            let tabsHTML = `<button onclick="setDateFilter('all')" class="shrink-0 px-6 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${selectedDate === 'all' ? 'bg-[#780606] text-white shadow-lg' : 'bg-white text-red-400 border border-red-100'}">ทั้งหมด <span class="${selectedDate === 'all' ? 'bg-white/20' : 'bg-red-50 text-red-600'} px-1.5 py-0.5 rounded text-[10px]">${data.length}</span></button>`;
+            
+            dates.forEach(d => {
+                tabsHTML += `<button onclick="setDateFilter('${d}')" class="shrink-0 px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${selectedDate === d ? 'bg-red-600 text-white shadow-lg' : 'bg-white text-red-400 border border-red-100'}">${d} <span class="${selectedDate === d ? 'bg-white/20' : 'bg-red-50 text-red-600'} px-1.5 py-0.5 rounded text-[10px]">${dateCounts[d]}</span></button>`;
+            });
+            tabContainer.innerHTML = tabsHTML;
+
+            const modelCounts = data.reduce((acc, curr) => {
+                acc[curr.model] = (acc[curr.model] || 0) + 1;
+                return acc;
+            }, {});
+            const models = Object.keys(modelCounts).sort();
+            
+            const modelTabContainer = document.getElementById('model-tabs-container');
+            let modelTabsHTML = `<button onclick="setModelFilter('all')" class="shrink-0 px-4 py-1.5 rounded-lg text-[10px] font-bold transition border ${selectedModel === 'all' ? 'bg-red-600 border-red-600 text-white' : 'bg-white border-red-100 text-gray-400'}">ทุกรุ่น</button>`;
+            models.forEach(m => {
+                modelTabsHTML += `<button onclick="setModelFilter('${m}')" class="shrink-0 px-4 py-1.5 rounded-lg text-[10px] font-bold transition border ${selectedModel === m ? 'bg-red-600 border-red-600 text-white' : 'bg-white border-red-100 text-gray-400'}">${m} (${modelCounts[m]})</button>`;
+            });
+            modelTabContainer.innerHTML = modelTabsHTML;
+
+            let filtered = data.filter(item => {
+                const search = item.name.toLowerCase().includes(searchQuery) || 
+                               item.model.toLowerCase().includes(searchQuery) || 
+                               item.tel.includes(searchQuery) ||
+                               (item.staff && item.staff.toLowerCase().includes(searchQuery));
+                const dateMatch = (selectedDate === 'all' || item.date === selectedDate);
+                const statusMatch = (statusFilter === 'all' || item.status === statusFilter);
+                const modelMatch = (selectedModel === 'all' || item.model === selectedModel);
+                return search && dateMatch && statusMatch && modelMatch;
+            });
+
+            const totalItems = filtered.length;
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedItems = filtered.slice(startIndex, startIndex + itemsPerPage);
+
+            renderPagination(totalItems);
+
+            grid.innerHTML = '';
+            document.getElementById('empty-state').classList.toggle('hidden', filtered.length > 0);
+            
+            const gridBtn = document.getElementById('view-grid-btn');
+            const listBtn = document.getElementById('view-list-btn');
+            gridBtn.className = `p-2 rounded-lg transition ${currentView === 'grid' ? 'bg-red-100 text-[#780606]' : 'text-red-200'}`;
+            listBtn.className = `p-2 rounded-lg transition ${currentView === 'list' ? 'bg-red-100 text-[#780606]' : 'text-red-200'}`;
+
+            if (currentView === 'list') grid.className = "flex flex-col gap-3";
+            else grid.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6";
+
+            paginatedItems.forEach(item => {
+                const card = document.createElement('div');
+                const isCancelled = item.status === 'cancelled';
+                
+                if (currentView === 'grid') {
+                    card.className = `sheet-card bg-white rounded-2xl shadow-sm border border-red-50 overflow-hidden flex flex-col ${isCancelled ? 'border-gray-200' : ''}`;
+                    card.innerHTML = `
+                        <div class="p-6 flex-1 ${isCancelled ? 'bg-gray-50/50' : ''}">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="${isCancelled ? 'bg-gray-400' : 'q-badge'} text-white text-[10px] font-bold px-3 py-1 rounded-full">คิวที่ #${item.queueNo}</div>
+                                <div class="text-right">
+                                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">${item.date}</p>
+                                    <p class="text-[10px] ${isCancelled ? 'text-gray-400' : 'text-[#780606]'} font-bold">${item.time}</p>
+                                </div>
+                            </div>
+                            <h3 class="text-lg font-bold ${isCancelled ? 'text-gray-400' : 'text-gray-900'} mb-1">${item.model}</h3>
+                            <p class="text-sm text-gray-500 mb-2">${item.storage} • ${item.color}</p>
+                            
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-black uppercase tracking-tighter">พนักงาน: ${item.staff || '-'}</span>
+                            </div>
+
+                            ${isCancelled ? `
+                                <div class="mb-4 p-3 bg-red-50 border border-red-100 rounded-xl">
+                                    <p class="text-[10px] font-black text-red-400 uppercase tracking-widest mb-1">สาเหตุการยกเลิก</p>
+                                    <p class="text-xs font-bold text-red-600">${item.cancelReason || '-'}</p>
+                                </div>
+                            ` : `
+                                <div class="mb-4 py-2 border-t border-gray-100">
+                                    <p class="text-xs text-gray-400 font-bold uppercase mb-0.5">ราคาเครื่อง</p>
+                                    <p class="text-lg font-bold text-gray-700">฿${Number(item.price).toLocaleString()}</p>
+                                </div>
+                            `}
+
+                            <div class="space-y-1 mb-4">
+                                <p class="text-sm font-medium ${isCancelled ? 'text-gray-400' : 'text-gray-700'} flex items-center gap-2">
+                                    <svg class="w-4 h-4 ${isCancelled ? 'text-gray-300' : 'text-red-300'}" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/></svg>
+                                    ${item.name}
+                                </p>
+                                <p class="text-sm text-gray-500 flex items-center gap-2">
+                                    <svg class="w-4 h-4 ${isCancelled ? 'text-gray-300' : 'text-red-300'}" fill="currentColor" viewBox="0 0 20 20"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/></svg>
+                                    ${item.tel}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex gap-2 no-print">
+                            <div class="flex items-center gap-2">
+                                <button onclick="printReceipt(${item.id})" class="p-2 text-gray-400 hover:text-blue-600 transition" title="พิมพ์ใบจอง">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                </button>
+                                ${!isCancelled ? `
+                                <button onclick="editBooking(${item.id})" class="p-2 text-gray-400 hover:text-orange-500 transition" title="แก้ไข">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                </button>` : ''}
+                            </div>
+                            ${item.status === 'pending' ? `
+                                <button onclick="toggleStatus(${item.id})" class="flex-1 bg-green-500 hover:bg-green-600 text-white text-xs font-bold py-2 rounded-lg transition shadow-md">รับเครื่องแล้ว</button>
+                                <button onclick="cancelBooking(${item.id})" class="flex-1 bg-red-100 text-red-600 hover:bg-red-200 text-xs font-bold py-2 rounded-lg transition">ยกเลิก</button>
+                            ` : item.status === 'received' ? `
+                                <button onclick="toggleStatus(${item.id})" class="flex-1 bg-gray-200 text-gray-600 text-xs font-bold py-2 rounded-lg transition">ยกเลิกการรับ</button>
+                            ` : `
+                                <button onclick="deleteBooking(${item.id})" class="flex-1 bg-gray-800 text-white text-xs font-bold py-2 rounded-lg transition">ลบข้อมูล</button>
+                            `}
+                        </div>
+                    `;
+                } else {
+                    card.className = `sheet-card bg-white p-4 rounded-xl shadow-sm border border-red-50 flex items-center justify-between gap-4 ${isCancelled ? 'border-gray-200' : ''}`;
+                    card.innerHTML = `
+                        <div class="flex items-center gap-4 flex-1 min-w-0">
+                            <div class="w-10 h-10 ${isCancelled ? 'bg-gray-100 text-gray-400' : 'bg-red-50 text-[#780606]'} rounded-lg flex items-center justify-center font-bold text-xs shrink-0">#${item.queueNo}</div>
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-sm truncate ${isCancelled ? 'text-gray-400' : 'text-gray-900'}">${item.model} (${item.storage}) <span class="font-normal text-red-400 ml-1">| ${item.color}</span></h3>
+                                <div class="flex items-center gap-2">
+                                    <p class="text-xs text-gray-400 truncate">${item.name} • ${item.tel} <span class="text-blue-500 font-bold ml-1 text-[10px] uppercase">[โดย: ${item.staff || '-'}]</span></p>
+                                    ${isCancelled ? `<span class="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded font-bold">ยกเลิก: ${item.cancelReason}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 hidden sm:block">
+                            <p class="text-sm font-bold ${isCancelled ? 'text-gray-300 line-through' : 'text-gray-600'}">฿${Number(item.price).toLocaleString()}</p>
+                            <p class="text-[10px] text-gray-400">ราคาเครื่อง</p>
+                        </div>
+                        <div class="flex items-center gap-1 no-print shrink-0">
+                            <button onclick="printReceipt(${item.id})" title="พิมพ์ใบจอง" class="p-2 text-gray-300 hover:text-blue-500 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg></button>
+                            ${!isCancelled ? `<button onclick="editBooking(${item.id})" title="แก้ไข" class="p-2 text-gray-300 hover:text-orange-400 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>` : ''}
+                            ${item.status === 'pending' ? `
+                                <button onclick="toggleStatus(${item.id})" class="p-2 text-green-400 hover:text-green-600 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg></button>
+                                <button onclick="cancelBooking(${item.id})" class="p-2 text-red-300 hover:text-red-500 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                            ` : item.status === 'received' ? `
+                                <button onclick="toggleStatus(${item.id})" class="p-2 text-gray-300 hover:text-gray-500 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>
+                            ` : `
+                                <button onclick="deleteBooking(${item.id})" class="p-2 text-gray-300 hover:text-gray-800 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+                            `}
+                        </div>
+                    `;
+                }
+                grid.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
